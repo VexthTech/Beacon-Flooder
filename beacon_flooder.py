@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-beacon_flood.py — beacon spammer 802.11 
+beacon_flood.py — 802.11 beacon spammer - by VEXTH TECH
 
 
-Uso:
+Usage:
   sudo ./beacon_flood.py
   sudo ./beacon_flood.py -p "TIM-" -n 5000 -c 1,6,11 --fast
   sudo ./beacon_flood.py -p "Casa" -n 800 --suffix-len 1
@@ -29,7 +29,7 @@ try:
         Dot11, Dot11Beacon, Dot11Elt, RadioTap, conf, sendp, sendpfast,
     )
 except ImportError:
-    sys.exit("scapy mancante:  pip install --break-system-packages scapy")
+    sys.exit("scapy missing:  pip install --break-system-packages scapy")
 
 SSID_MAX = 32
 MAX_COUNT = 20000
@@ -56,7 +56,7 @@ def run(cmd):
 
 def need(tool):
     if shutil.which(tool) is None:
-        sys.exit(f"tool richiesto non trovato: {tool}")
+        sys.exit(f"required tool not found: {tool}")
 
 
 def phy_of(iface):
@@ -98,7 +98,7 @@ def set_link(iface, state):
 def set_channel(iface, ch):
     r = run(["iw", "dev", iface, "set", "channel", str(ch)])
     if r.returncode != 0:
-        print(f"\n[!] canale {ch} non impostabile: "
+        print(f"\n[!] cannot set channel {ch}: "
               f"{(r.stderr or r.stdout).strip()}")
 
 
@@ -131,7 +131,7 @@ def prepare_monitor(explicit):
             set_link(explicit, "down")
             r = run(["iw", "dev", explicit, "set", "type", "monitor"])
             if r.returncode != 0:
-                raise SystemExit(f"impossibile mettere {explicit} in monitor: "
+                raise SystemExit(f"cannot put {explicit} into monitor mode: "
                                  f"{(r.stderr or r.stdout).strip()}")
     else:
         existing = [n for n, t in list_interfaces() if t == "monitor"]
@@ -141,7 +141,7 @@ def prepare_monitor(explicit):
         else:
             target = next(((n, t) for n, t in list_interfaces() if phy_of(n)), None)
             if not target:
-                raise SystemExit("nessuna interfaccia wireless trovata")
+                raise SystemExit("no wireless interface found")
             name, _ = target
             phy = phy_of(name)
             set_link(name, "down")
@@ -152,7 +152,7 @@ def prepare_monitor(explicit):
             else:
                 r = run(["iw", "dev", name, "set", "type", "monitor"])
                 if r.returncode != 0:
-                    raise SystemExit("attivazione monitor fallita: "
+                    raise SystemExit("monitor mode activation failed: "
                                      f"{(r.stderr or r.stdout).strip()}")
                 st.name, st.orig_type = name, "managed"
 
@@ -162,7 +162,7 @@ def prepare_monitor(explicit):
     info = run(["iw", "dev", st.name, "info"]).stdout
     if "type monitor" not in info:
         st.restore()
-        raise SystemExit(f"{st.name} non è in monitor mode")
+        raise SystemExit(f"{st.name} is not in monitor mode")
     return st
 
 
@@ -173,7 +173,7 @@ def random_mac():
 
 
 def build_beacon(ssid, bssid, privacy, note):
-    """Restituisce (frame_con_canale_a_0, offset_del_byte_canale)."""
+    """Returns (frame_with_channel_byte_at_0, offset_of_channel_byte)."""
     cap = 0x0001 | 0x0020 | 0x0400
     if privacy:
         cap |= 0x0010
@@ -208,14 +208,14 @@ def encode_base(num, alphabet, width):
 
 
 def unique_suffixes(n, length, alphabet, extra=0):
-    """n suffissi distinti, più una scorta limitata allo spazio residuo."""
+    """n distinct suffixes, plus a limited reserve within the remaining space."""
     if len(alphabet) < 2:
         return [alphabet * length] * n
     space = len(alphabet) ** length
     while space < n:
         length += 1
         if length > MAX_SUFFIX:
-            sys.exit(f"troppi SSID per un suffisso da {MAX_SUFFIX} caratteri")
+            sys.exit(f"too many SSIDs for a {MAX_SUFFIX}-character suffix")
         space = len(alphabet) ** length
     take = min(n + extra, space)
     return [encode_base(i, alphabet, length)
@@ -235,7 +235,7 @@ def build_ssids(args):
         with open(args.file, encoding="utf-8", errors="replace") as fh:
             lines = [ln.strip() for ln in fh if ln.strip()]
         if not lines:
-            sys.exit(f"file vuoto: {args.file}")
+            sys.exit(f"empty file: {args.file}")
 
     suffixes = unique_suffixes(args.count, args.suffix_len,
                                args.alphabet or DEFAULT_ALPHABET,
@@ -266,8 +266,8 @@ def build_ssids(args):
         out.append(key)
 
     if len(out) < args.count:
-        print(f"[!] generati {len(out)} SSID invece di {args.count} "
-              f"(prefisso troppo lungo o spazio esaurito)")
+        print(f"[!] generated {len(out)} SSIDs instead of {args.count} "
+              f"(prefix too long or space exhausted)")
     return out
 
 
@@ -283,65 +283,65 @@ def emit(frames, iface, rate, fast):
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="Beacon spammer 802.11 (dimostrativo).",
+        description="802.11 beacon spammer (demonstrative).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__.split("Uso:")[1] if "Uso:" in __doc__ else None)
+        epilog=__doc__.split("Usage:")[1] if "Usage:" in __doc__ else None)
 
-    p.add_argument("-i", "--interface", help="interfaccia wireless (default: auto)")
-    p.add_argument("-p", "--prefix", help="prefisso SSID")
+    p.add_argument("-i", "--interface", help="wireless interface (default: auto)")
+    p.add_argument("-p", "--prefix", help="SSID prefix")
     p.add_argument("-n", "--count", type=int, default=DEFAULT_COUNT,
-                   help=f"numero di SSID finti (default {DEFAULT_COUNT}, "
+                   help=f"number of fake SSIDs (default {DEFAULT_COUNT}, "
                         f"max {MAX_COUNT})")
     p.add_argument("-c", "--channels", default=None,
-                   help="canali separati da virgola (default: canale 6)")
+                   help="comma-separated channels (default: channel 6)")
     p.add_argument("-R", "--rate", type=int, default=0,
-                   help="packet/s (0 = massima velocità)")
+                   help="packets/s (0 = max speed)")
     p.add_argument("-r", "--repeat", type=int, default=0,
-                   help="giri completi prima di fermarsi (0 = infinito)")
+                   help="full rounds before stopping (0 = infinite)")
     p.add_argument("-d", "--duration", type=float, default=0,
-                   help="durata in secondi (0 = infinito)")
+                   help="duration in seconds (0 = infinite)")
     p.add_argument("-P", "--password", default=None,
-                   help="password veicolata nel vendor IE")
+                   help="password carried in the vendor IE")
     p.add_argument("--ssid-pass", action="store_true",
-                   help="aggiunge la password anche in coda all'SSID")
+                   help="also append the password to the end of the SSID")
     p.add_argument("-s", "--suffix-len", type=int, default=DEFAULT_SUFFIX_LEN,
-                   help=f"caratteri casuali dopo il '-' "
+                   help=f"random characters after '-' "
                         f"(default {DEFAULT_SUFFIX_LEN})")
     p.add_argument("-A", "--alphabet", default=DEFAULT_ALPHABET,
-                   help="alfabeto del suffisso (default A-Z0-9)")
+                   help="suffix alphabet (default A-Z0-9)")
     p.add_argument("--mode", choices=("random", "seq", "file"), default="random")
-    p.add_argument("--file", help="file di SSID (una per riga)")
+    p.add_argument("--file", help="SSID file (one per line)")
     p.add_argument("--hidden", action="store_true",
-                   help="flood di SSID nascosti (lunghezza 0)")
-    p.add_argument("--no-wpa", action="store_true", help="beacon aperti, senza RSN")
+                   help="hidden SSID flood (length 0)")
+    p.add_argument("--no-wpa", action="store_true", help="open beacons, no RSN")
     p.add_argument("--fast", action="store_true",
-                   help="usa tcpreplay (molto più veloce)")
+                   help="use tcpreplay (much faster)")
     p.add_argument("--kill", action="store_true",
-                   help="airmon-ng check kill prima di partire")
+                   help="airmon-ng check kill before starting")
     p.add_argument("--no-restore", action="store_true",
-                   help="non ripristinare l'interfaccia all'uscita")
-    p.add_argument("--dry-run", action="store_true", help="solo stampa gli SSID")
+                   help="do not restore the interface on exit")
+    p.add_argument("--dry-run", action="store_true", help="only print the SSIDs")
     args = p.parse_args()
 
     if not 1 <= args.count <= MAX_COUNT:
-        p.error(f"--count deve essere tra 1 e {MAX_COUNT}")
+        p.error(f"--count must be between 1 and {MAX_COUNT}")
     if not 0 <= args.suffix_len <= MAX_SUFFIX:
-        p.error(f"--suffix-len deve essere tra 0 e {MAX_SUFFIX}")
+        p.error(f"--suffix-len must be between 0 and {MAX_SUFFIX}")
     if args.file and args.mode != "file":
         args.mode = "file"
     if args.mode == "file" and not args.file:
-        p.error("--mode file richiede --file")
+        p.error("--mode file requires --file")
     if args.channels:
         try:
             args.channel_list = [int(c) for c in args.channels.split(",") if c]
         except ValueError:
-            p.error("--channels non valido")
+            p.error("invalid --channels")
         if not args.channel_list:
-            p.error("--channels vuoto")
+            p.error("empty --channels")
     else:
         args.channel_list = [6]
     if args.fast and shutil.which("tcpreplay") is None:
-        p.error("--fast richiede tcpreplay (apt install tcpreplay)")
+        p.error("--fast requires tcpreplay (apt install tcpreplay)")
     return args
 
 
@@ -350,36 +350,36 @@ def main():
     conf.verb = 0
 
     if os.geteuid() != 0 and not args.dry_run:
-        sys.exit("serve root per l'iniezione dei pacchetti")
+        sys.exit("root is required for packet injection")
 
     if not args.prefix and not args.file and not args.hidden:
         try:
-            args.prefix = input("cosa spammare? ").strip()
+            args.prefix = input("BY VEXTH TECH - SSID: ").strip()
         except KeyboardInterrupt:
             sys.exit(0)
         if not args.prefix:
-            sys.exit("prefisso vuoto")
+            sys.exit("empty prefix")
 
-    print(f"[*] {args.count} SSID, suffisso {args.suffix_len} "
-          f"su '{args.alphabet}'")
+    print(f"[*] {args.count} SSIDs, suffix {args.suffix_len} "
+          f"on '{args.alphabet}'")
 
     ssids = build_ssids(args)
 
     if args.dry_run:
         for s in ssids:
             print(repr(s.decode("utf-8", "replace")))
-        print(f"\n{len(ssids)} SSID su {len(args.channel_list)} canale/i, "
-              f"suffisso da {args.suffix_len}")
+        print(f"\n{len(ssids)} SSIDs on {len(args.channel_list)} channel(s), "
+              f"suffix of {args.suffix_len}")
         return
 
     need("iw")
     need("ip")
     if args.kill and shutil.which("airmon-ng"):
-        print("[*] fermo NetworkManager/wpa_supplicant")
+        print("[*] stopping NetworkManager/wpa_supplicant")
         run(["airmon-ng", "check", "kill"])
 
     state = prepare_monitor(args.interface)
-    print(f"[*] interfaccia: {state.name} (monitor), canali {args.channel_list}")
+    print(f"[*] interface: {state.name} (monitor), channels {args.channel_list}")
 
     try:
         pool = [build_beacon(ssid, random_mac(), not args.no_wpa, args.password)
@@ -393,10 +393,10 @@ def main():
             return cache[ch]
 
         per_round = len(pool) * len(args.channel_list)
-        print(f"[*] {len(pool)} BSSID finti, {per_round} frame per giro "
+        print(f"[*] {len(pool)} fake BSSIDs, {per_round} frames per round "
               f"({args.rate or 'max'} pkt/s)")
         if per_round > 50000:
-            print("[!] giro molto grande: usa --fast per non perdere pacchetti")
+            print("[!] very large round: use --fast to avoid packet loss")
 
         start = last = time.time()
         total = rounds = 0
@@ -419,8 +419,8 @@ def main():
                 now = time.time()
                 if now - last >= 1:
                     last = now
-                    print(f"\r  {total} beacon | {total / (now - start):.0f} pkt/s"
-                          f" | giro {rounds} | canale {ch}   ", end="", flush=True)
+                    print(f"\r  {total} beacons | {total / (now - start):.0f} pkt/s"
+                          f" | round {rounds} | channel {ch}   ", end="", flush=True)
 
                 if interrupt:
                     break
@@ -430,12 +430,12 @@ def main():
                     interrupt = True
 
         dur = time.time() - start
-        print(f"\n[+] inviati {total} beacon in {dur:.1f}s "
-              f"({total / max(dur, 0.001):.0f} pkt/s medi)")
+        print(f"\n[+] sent {total} beacons in {dur:.1f}s "
+              f"({total / max(dur, 0.001):.0f} pkt/s average)")
     finally:
         if not args.no_restore:
             state.restore()
-            print(f"[*] {state.name} ripristinata")
+            print(f"[*] {state.name} restored")
 
 
 if __name__ == "__main__":
