@@ -350,8 +350,7 @@ This software is distributed **as-is**, without warranty of any kind. Beacon flo
 
 ### 💜 VEXTH TECH
 
-**VEXTH TECH** is the team behind Beacon Flood, a demonstrative project aimed at showcasing the power and flexibility of Scapy for 802.11 frame crafting.
-
+TT: **VEXTH TECH** 
 ---
 
 *Built with Python 3, Scapy, and a healthy respect for the 802.11 standard.*
