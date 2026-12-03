@@ -34,9 +34,6 @@ try:
 except ImportError:
     sys.exit("scapy mancante:  pip install --break-system-packages scapy")
 
-# ----------------------------------------------------------------------------
-# COSTANTI CLI (invariate)
-# ----------------------------------------------------------------------------
 SSID_MAX = 32
 MAX_COUNT = 20000
 MAX_SUFFIX = 8
@@ -57,9 +54,6 @@ RSN_BODY = (
 VENDOR_OUI = b"\x00\x50\xf2\x99"
 
 
-# ----------------------------------------------------------------------------
-# FUNZIONI CLI (INVARIATE)
-# ----------------------------------------------------------------------------
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
@@ -198,7 +192,7 @@ def build_beacon(ssid, bssid, privacy, note):
         / Dot11Elt(ID=1, info=RATES)
     )
 
-    tail = b"\x2a\x01\x00"                       # ERP
+    tail = b"\x2a\x01\x00"
     if privacy:
         tail += bytes([48, len(RSN_BODY)]) + RSN_BODY
     if note:
@@ -356,9 +350,6 @@ def parse_args(argv=None):
     return args
 
 
-# ----------------------------------------------------------------------------
-# ANIMAZIONE (INVARIATA, tranne il testo "DATA BREACH EXPOSER" → "BEACON FLOODER")
-# ----------------------------------------------------------------------------
 W, H = 1280, 720
 FPS = 60
 WHITE = (255, 255, 255)
@@ -716,7 +707,7 @@ class Intro:
         self.b_top0 = min(t[1] for t in self.targets) - 1
 
         f = mono(52, True)
-        t = f.render("BEACON FLOODER", True, WHITE)   # <-- unica modifica richiesta
+        t = f.render("BEACON FLOODER", True, WHITE)
         self.A = pygame.Surface((t.get_width() + 52, t.get_height() + 28))
         self.A.fill(BLACK)
         self.A.blit(t, (26, 14))
@@ -843,8 +834,7 @@ class Intro:
             self.update_breach(dt)
             if ph == "breach" and (self.rest_t > 0.5 or self.pt > 7.0):
                 self.set_phase("final")
-                self.done = True   # <-- segnala "animazione finita"
-            # "final" resta fermo: si esce solo con INVIO
+                self.done = True
 
         self.gl_t -= dt
         if self.gl_on > 0:
@@ -945,9 +935,6 @@ class Intro:
             c.blit(self.flash_surf, (0, 0))
 
 
-# ----------------------------------------------------------------------------
-# NUOVO FRONT-END PYGAME (prompt + spam screen)
-# ----------------------------------------------------------------------------
 class PromptScene:
     """Chiede 'Name of ESSID:' e restituisce la stringa."""
 
@@ -1068,7 +1055,7 @@ class SpamScene:
         except SystemExit as e:
             self.error = str(e)
             self.finished = True
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             self.error = f"{type(e).__name__}: {e}"
             self.finished = True
 
@@ -1081,10 +1068,8 @@ class SpamScene:
 
     def draw(self, c):
         c.fill(BLACK)
-        # header
         title = self.font_big.render("BEACON FLOODER — ACTIVE", True, WHITE)
         c.blit(title, (30, 20))
-        # stato
         lines = [
             f"ESSID prefix : {self.args.prefix or '(random)'}",
             f"SSIDs        : {self.args.count}",
@@ -1098,14 +1083,12 @@ class SpamScene:
         for ln in lines:
             c.blit(self.font.render(ln, True, WHITE), (30, y))
             y += 18
-        # log
         log_y = 80
         log_x = W // 2
         pygame.draw.rect(c, GREY, (log_x - 10, log_y - 10,
                                    W - log_x, H - log_y - 30), 1)
         for i, ln in enumerate(self.log[-self.max_log:]):
             c.blit(self.font.render(ln[:90], True, GREY), (log_x, log_y + i * 16))
-        # footer
         if self.finished:
             msg = "COMPLETATO — premi ESC per uscire" if not self.error else f"ERRORE: {self.error}"
             surf = self.font_big.render(msg, True, WHITE if not self.error else (255, 80, 80))
@@ -1172,7 +1155,6 @@ class App:
 
 
 def main():
-    # Pre-parse per permettere --dry-run senza root e senza interfaccia
     args = parse_args()
     conf.verb = 0
 
