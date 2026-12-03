@@ -1,209 +1,278 @@
-<div align="center">
+\# 📡 Beacon Flood — 802.11 Beacon Spammer
 
-# 📡 Beacon Flooder - BY VEXTH TECH
+A demonstrative \*\*802.11 beacon spammer\*\* written in Python 3 using [Scapy]\([https://scapy.net/](https://scapy.net/)). It generates thousands of fake SSIDs/BSSIDs and floods the airwaves with beacon frames, optionally cycling through multiple channels, carrying a password in a vendor IE, or using \`tcpreplay\` for maximum throughput.
 
-### 802.11 beacon spammer with a cinematic pygame front-end
+\> ⚠️ \*\*Disclaimer\*\* — This tool is provided for \*\*educational, research and authorized testing purposes only\*\*. Injecting 802.11 frames may be illegal in your country. Use it \*\*only\*\* on networks and hardware you own or have explicit written permission to test. The author assumes no liability for misuse.
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Pygame](https://img.shields.io/badge/pygame-2.5%2B-green?logo=pygame&logoColor=white)](https://www.pygame.org/)
-[![Scapy](https://img.shields.io/badge/scapy-2.5%2B-orange)](https://scapy.net/)
-[![Platform](https://img.shields.io/badge/platform-linux-lightgrey?logo=linux&logoColor=white)]()
-[![License](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
-[![Status](https://img.shields.io/badge/status-educational-red)]()
+\---
 
-*A visual experience for a network concept: flooding the airwaves with forged 802.11 beacons — with style.*
+\## 📑 Table of Contents
 
-[⚠️ Disclaimer](#-disclaimer--read-before-use) · [Install](#-installation) · [Usage](#-usage) · [Architecture](#-architecture) · [FAQ](#-faq)
+\- [Features]\(#-features)
+\- [Requirements]\(#-requirements)
+\- [Installation]\(#-installation)
+\- [Usage]\(#-usage)
+\- [Command-Line Options]\(#-command-line-options)
+\- [Examples]\(#-examples)
+\- [How It Works]\(#-how-it-works)
+\- [SSID Generation Modes]\(#-ssid-generation-modes)
+\- [Interface Handling]\(#-interface-handling)
+\- [Safety & Restoration]\(#-safety--restoration)
+\- [Troubleshooting]\(#-troubleshooting)
+\- [Legal Notice]\(#-legal-notice)
 
-</div>
+\---
 
----
+\## ✨ Features
 
-## ⚠️ DISCLAIMER — READ BEFORE USE
+\- 📶 \*\*Fake SSID/BSSID generation\*\* — up to \*\*20,000\*\* unique SSIDs per run
+\- 🎲 \*\*Randomized BSSIDs\*\* — locally-administered MAC addresses for every beacon
+\- 📡 \*\*Multi-channel support\*\* — cycle through channels (e.g. \`1,6,11\`) automatically
+\- 🔐 \*\*WPA2/RSN or open beacons\*\* — toggle with \`--no-wpa\`
+\- 🔑 \*\*Password propagation\*\* — embed a password in a vendor-specific IE and/or append it to the SSID
+\- 🥷 \*\*Hidden SSID flood\*\* — zero-length SSIDs (\`--hidden\`)
+\- 📄 \*\*File-based SSID list\*\* — load names from a text file
+\- ⚡ \*\*\`tcpreplay\` acceleration\*\* — \`--fast\` for high packet rates
+\- 🛠️ \*\*Automatic monitor mode\*\* — creates or reuses a monitor interface
+\- ♻️ \*\*Automatic interface restoration\*\* — restores the original state on exit (unless \`--no-restore\`)
+\- 🧪 \*\*Dry-run mode\*\* — preview generated SSIDs without sending anything
+\- 🛑 \*\*Graceful shutdown\*\* — \`SIGINT\`/\`SIGTERM\` handled cleanly
 
-**Beacon Flooder** is an **educational and research** tool that demonstrates how an attacker could flood the airwaves with forged 802.11 beacon frames (fake SSIDs, random BSSIDs, arbitrary vendor IEs). It was written to understand the 802.11 MAC layer, client scanning behavior, and infrastructure countermeasures.
+\---
 
-> **This tool is intended exclusively for educational activities, research, and testing in isolated, authorized environments.**
-> Transmitting forged 802.11 beacons on third-party networks is **illegal** in almost every jurisdiction and may constitute a criminal offense.
-> **Read this section in full before running any command.**
-> The author assumes no liability for misuse.
+\## 📦 Requirements
 
-### Use is permitted ONLY if:
+\| Component | Notes |
+\|---|---|
+\| \*\*Python\*\* | 3.8+ |
+\| \*\*Scapy\*\* | \`pip install --break-system-packages scapy\` |
+\| \*\*\`iw\`\*\* | Wireless configuration (\`apt install iw\`) |
+\| \*\*\`ip\`\*\* | \`iproute2\` (usually preinstalled) |
+\| \*\*\`tcpreplay\`\*\* | \*Optional\* — required only for \`--fast\` (\`apt install tcpreplay\`) |
+\| \*\*\`airmon-ng\`\*\* | \*Optional\* — used by \`--kill\` (\`apt install aircrack-ng\`) |
+\| \*\*Root privileges\*\* | Required for packet injection |
 
-- You **own** the radio infrastructure you are transmitting on, **or**
-- You hold **verifiable written authorization** from the network/spectrum owner (e.g., RF-shielded lab, isolated test environment), **or**
-- You are operating in a **fully shielded environment** (Faraday cage, anechoic chamber, certified lab) where no transmission can reach third-party networks.
+\---
 
-### It is EXPLICITLY FORBIDDEN to:
+\## 🚀 Installation
 
-- Transmit in public spaces, offices, apartment buildings, airports, hospitals, schools, public transport, or any location where unauthorized third-party networks may be present.
-- Use the tool to **interfere with**, **degrade**, **denial-of-service**, or **disrupt** others' radio communications.
-- Broadcast SSIDs, BSSIDs, or vendor IEs impersonating real networks, brands, carriers, or public entities.
-- Use the tool for **Wi-Fi phishing**, **evil twin**, **fraudulent captive portals**, or any activity aimed at harvesting credentials.
-- Use the tool in violation of any applicable local, national, or international law.
-
-### Legal references (examples, not exhaustive)
-
-| Country | Statute | Relevance |
-|---|---|---|
-| 🇮🇹 Italy | Art. 615-ter, 617-sexies c.p.; Electronic Communications Code (D.Lgs. 259/2003) | Unauthorized access to IT systems, unlawful interference, unauthorized spectrum use |
-| 🇪🇺 EU | Directive 2013/40/EU (attacks against information systems); RED 2014/53/UE | Attacks against information systems, radio equipment market/use |
-| 🇺🇸 USA | 18 U.S.C. § 1030 (CFAA); 47 U.S.C. § 333 (willful interference) | Unauthorized access, willful interference |
-| 🇬🇧 UK | Computer Misuse Act 1990; Wireless Telegraphy Act 2006 | Unauthorized access, radio interference |
-
-> The above are **examples** and do not constitute legal advice.
-> Always consult a qualified lawyer in your jurisdiction.
-
-### Liability
-
-The author **assumes no liability** for:
-
-- Direct or indirect damages arising from the use or inability to use the tool;
-- Service interruptions, data loss, legal consequences, administrative or criminal penalties;
-- Misuse by third parties.
-
-The tool is provided **"AS IS"**, without warranty of any kind, express or implied, including (but not limited to) warranties of merchantability, fitness for a particular purpose, and non-infringement.
-
-### Vulnerability disclosure
-
-If you believe this tool could be misused or you have found a security issue in the code, **do not open a public issue**: contact the author privately. Responsible disclosures will be handled with priority.
-
-**By using this software you acknowledge that you have read, understood, and agreed to this disclaimer. If you do not agree, do not use the software.**
-
----
-
-## ✨ Features
-
-- 🎬 **Cinematic pygame intro**: scrolling boot log, shattering skull, hammer, physics-driven shards, particle reassembly into the title `MADE BY VEXTH TECH`, and final `BEACON FLOODER` box.
-- 🧠 **Interactive prompt** `Name of ESSID:` after the animation, with keyboard input (max 32 chars, ENTER to confirm, ESC to quit).
-- 📡 **Real 802.11 spam** powered by [Scapy](https://scapy.net/): beacon frames with random/sequential/file-based SSIDs, randomized BSSIDs, RSN IE and custom vendor IE.
-- 🎛️ **Multi-channel**: automatic hopping across a channel list (`-c 1,6,11`).
-- ⚡ **Fast mode** via `tcpreplay` (`--fast`) for very high rates.
-- 🧾 **Real-time log** in pygame: counters, pkt/s, current round, active channel.
-- 🛡️ **Automatic restore** of the interface on exit (monitor → managed, or deletion of the created interface).
-- 🧪 **Dry-run** to generate and inspect SSIDs without transmitting anything.
-- 🧩 **Full CLI** compatible with scripts and automation.
-- 🐍 **No exotic dependencies**: just `scapy`, `pygame`, and system tools (`iw`, `ip`, optional `tcpreplay`, optional `airmon-ng`).
-
----
-
-## 🎥 Flow preview
-
-┌─────────────────────────────────────────────────────────────┐
-│ 1. ANIMATED INTRO │
-│ boot log → skull → hammer → shards → "MADE BY..." │
-│ → "BEACON FLOODER" box │
-├─────────────────────────────────────────────────────────────┤
-│ 2. PROMPT │
-│ Name of ESSID: [____________________] │
-├─────────────────────────────────────────────────────────────┤
-│ 3. SPAM SCENE │
-│ status on the left · log on the right · ESC to stop │
-└─────────────────────────────────────────────────────────────┘
-
-
-
----
-
-## 🚀 Installation
-
-### System requirements
-
-| Component | Required | Notes |
-|---|---|---|
-| Python 3.10+ | ✅ | Tested up to 3.12 |
-| `scapy` | ✅ | `pip install scapy` |
-| `pygame` | ✅ | `pip install pygame` |
-| `iw` | ✅ | `apt install iw` |
-| `iproute2` (`ip`) | ✅ | preinstalled on almost every distro |
-| `tcpreplay` | ❌ | only needed for `--fast` |
-| `airmon-ng` | ❌ | only needed for `--kill` |
-| Wi-Fi adapter | ✅ | must support **monitor mode** and **packet injection** |
-
-# ============================================================
-# Debian/Ubuntu
-# ============================================================
+\`\`\`bash
+\# Install dependencies (Debian/Ubuntu)
 sudo apt update
-sudo apt install -y python3 python3-pip iw iproute2 tcpreplay aircrack-ng
-pip install --break-system-packages scapy pygame
+sudo apt install -y python3 python3-pip iw iproute2
+pip install --break-system-packages scapy
 
-# ============================================================
-# Arch
-# ============================================================
-sudo pacman -S python python-pip iw iproute2 tcpreplay aircrack-ng
-pip install --break-system-packages scapy pygame
+\# Optional
+sudo apt install -y tcpreplay aircrack-ng
 
-# ============================================================
-# Fedora
-# ============================================================
-sudo dnf install -y python3 python3-pip iw iproute tcpreplay aircrack-ng
-pip install --break-system-packages scapy pygame
+\# Make the script executable
+chmod +x wifiSpammer.py
+\`\`\`
 
-# ============================================================
-# Clone the repository
-# ============================================================
-git clone https://github.com/<your-user>/beacon-flooder.git
-cd beacon-flooder
-chmod +x beacon_flooder.py
+\---
 
-# ============================================================
-# Verify monitor mode support
-# ============================================================
-iw list | grep -A 10 "Supported interface modes"
-# must contain "monitor"
+\## 🖥️ Usage
 
-# ============================================================
-# Basic launch (interactive)
-# ============================================================
-sudo ./beacon_flooder.py
+\`\`\`
+sudo ./wifiSpammer.py [options]
+\`\`\`
 
-# ============================================================
-# Quick examples
-# ============================================================
-# 1000 SSIDs with prefix "TIM-" on channel 6, max speed
-sudo ./beacon_flooder.py -p "TIM-" -n 1000
+Run \`sudo ./wifiSpammer.py --help\` for the full option list.
 
-# 5000 SSIDs on channels 1, 6, 11 with tcpreplay
-sudo ./beacon_flooder.py -p "Home-" -n 5000 -c 1,6,11 --fast
+\---
 
-# 800 SSIDs with 1-character suffix
-sudo ./beacon_flooder.py -p "Home" -n 800 --suffix-len 1
+\## ⚙️ Command-Line Options
 
-# SSIDs from file, 3000 hidden beacons (empty SSID)
-sudo ./beacon_flooder.py --file ssid.txt -n 3000 --hidden
+\| Flag | Description | Default |
+\|---|---|---|
+\| \`-i\`, \`--interface\` | Wireless interface to use | auto-detect |
+\| \`-p\`, \`--prefix\` | SSID prefix (e.g. \`"TIM-"\`) | interactive prompt |
+\| \`-n\`, \`--count\` | Number of fake SSIDs (1 – 20000) | \`1000\` |
+\| \`-c\`, \`--channels\` | Comma-separated channel list | \`6\` |
+\| \`-R\`, \`--rate\` | Packets per second (\`0\` = max) | \`0\` |
+\| \`-r\`, \`--repeat\` | Full rounds before stopping (\`0\` = infinite) | \`0\` |
+\| \`-d\`, \`--duration\` | Duration in seconds (\`0\` = infinite) | \`0\` |
+\| \`-P\`, \`--password\` | Password carried in the vendor IE | \*none\* |
+\| \`--ssid-pass\` | Also append the password to the SSID | off |
+\| \`-s\`, \`--suffix-len\` | Random suffix length after \`-\` (0 – 8) | \`2\` |
+\| \`-A\`, \`--alphabet\` | Suffix alphabet | \`A-Z0-9\` |
+\| \`--mode\` | \`random\`, \`seq\`, or \`file\` | \`random\` |
+\| \`--file\` | File with one SSID per line | \*none\* |
+\| \`--hidden\` | Flood hidden SSIDs (length 0) | off |
+\| \`--no-wpa\` | Open beacons, no RSN IE | off |
+\| \`--fast\` | Use \`tcpreplay\` (requires tcpreplay) | off |
+\| \`--kill\` | Run \`airmon-ng check kill\` first | off |
+\| \`--no-restore\` | Do \*\*not\*\* restore the interface on exit | off |
+\| \`--dry-run\` | Only print the SSIDs, send nothing | off |
 
-# Dry-run: print SSIDs without transmitting
-./beacon_flooder.py -p test -n 20 --dry-run
+\---
 
-# Password carried in vendor IE (and optionally in the SSID)
-sudo ./beacon_flooder.py -p "FreeWiFi" -P "supersecret" --ssid-pass -n 500
+\## 🧪 Examples
 
-# Explicit interface, 2 full rounds, then stop
-sudo ./beacon_flooder.py -i wlan0mon -p "Test" -n 200 -r 2
+\### Basic flood
+\`\`\`bash
+sudo ./wifiSpammer.py -p "TIM-" -n 5000
+\`\`\`
 
-# Fixed duration of 30 seconds
-sudo ./beacon_flooder.py -p "Test" -n 500 -d 30
+\### Multi-channel + high speed
+\`\`\`bash
+sudo ./wifiSpammer.py -p "TIM-" -n 5000 -c 1,6,11 --fast
+\`\`\`
 
-# ============================================================
-# Dry-run (no packets sent)
-# ============================================================
-./beacon_flooder.py -p "Test" -n 50 --dry-run
+\### Short suffix for a dense SSID space
+\`\`\`bash
+sudo ./wifiSpammer.py -p "Casa" -n 800 --suffix-len 1
+\`\`\`
 
-# ============================================================
-# Interface check
-# ============================================================
-iw dev
-iw dev wlan0 info
+\### Hidden SSID flood from a file
+\`\`\`bash
+sudo ./wifiSpammer.py --file ssid.txt -n 3000 --hidden
+\`\`\`
 
-# ============================================================
-# Monitor mode check
-# ============================================================
-sudo ip link set wlan0 down
-sudo iw dev wlan0 set type monitor
-sudo ip link set wlan0 up
-iw dev wlan0 info   # must say "type monitor"
+\### Password in vendor IE + SSID
+\`\`\`bash
+sudo ./wifiSpammer.py -p "FreeWiFi" -P "hunter2" --ssid-pass
+\`\`\`
 
-# ============================================================
-# Capture generated traffic (second terminal)
-# ============================================================
-sudo tcpdump -i wlan0mon -e -s 256 type mgt subtype beacon
+\### Dry run (no injection, no root required)
+\`\`\`bash
+sudo ./wifiSpammer.py -p test -n 20 --dry-run
+\`\`\`
+
+\### Bounded run: 10 rounds or 60 seconds
+\`\`\`bash
+sudo ./wifiSpammer.py -p "Lab" -n 2000 -c 1,6,11 -r 10 -d 60
+\`\`\`
+
+\---
+
+\## 🔬 How It Works
+
+\### 1. Argument parsing
+\`parse_args()\` validates the CLI, resolves the channel list, and ensures the \`--fast\` / \`--file\` / \`--mode\` combinations are consistent.
+
+\### 2. SSID generation
+\`build_ssids()\` produces the list of SSIDs according to the selected mode (see below). Each SSID is:
+\- prefixed with \`--prefix\`
+\- suffixed with a random, unique string from \`--alphabet\`
+\- optionally extended with \`-\<password>\` when \`--ssid-pass\` is set
+\- truncated to \*\*32 bytes\*\* (802.11 SSID limit) via \`sanitize()\`
+
+\### 3. Monitor mode setup
+\`prepare_monitor()\`:
+1\. Reuses an existing \`monitor\` interface if present, \*\*or\*\*
+2\. Creates a new monitor interface (\`bfmon0\`) on the first wireless PHY, \*\*or\*\*
+3\. Falls back to switching the chosen interface to monitor mode.
+
+The original type is stored in \`IfaceState\` so it can be restored later.
+
+\### 4. Beacon construction
+\`build_beacon()\` assembles a frame with Scapy:
+
+\`\`\`
+RadioTap
+└── Dot11 (type=0, subtype=8)      # management / beacon
+&#x20;   └── Dot11Beacon
+&#x20;       ├── Dot11Elt(ID=0)         # SSID
+&#x20;       ├── Dot11Elt(ID=1)         # Supported rates
+&#x20;       ├── DS Parameter Set       # channel byte (patched per channel)
+&#x20;       ├── ERP IE
+&#x20;       ├── RSN IE (if WPA)        # RSN_BODY
+&#x20;       └── Vendor IE (if -P)      # OUI 00:50:F2:99 + password
+\`\`\`
+
+The frame is built \*\*once per SSID\*\*, and the DS-parameter channel byte is patched on the fly for each channel in \`frames_for(ch)\` (cached per channel for speed).
+
+\### 5. Transmission loop
+For each channel in \`--channel_list\`:
+1\. Set the interface channel with \`iw dev … set channel\`
+2\. Send the cached frames via \`sendp()\` or \`sendpfast()\`
+3\. Update counters, check \`--repeat\` / \`--duration\` limits
+
+\### 6. Cleanup
+The \`finally\` block calls \`IfaceState.restore()\`:
+\- brings the interface down
+\- deletes it if it was created, \*\*or\*\* restores its original type
+\- brings it back up
+
+\---
+
+\## 🎛️ SSID Generation Modes
+
+\| Mode | Behavior |
+\|---|---|
+\| \*\*\`random\`\*\* (default) | SSIDs are \`\<prefix>-\<random-suffix>\` with a random unique suffix |
+\| \*\*\`seq\`\*\* | Deterministic suffix space sampled randomly without replacement |
+\| \*\*\`file\`\*\* | Cycles through lines from \`--file\`, each combined with a unique suffix |
+\| \*\*\`--hidden\`\*\* | Overrides everything — emits \`count\` zero-length SSIDs |
+
+Suffixes are generated by \`unique_suffixes()\`, which:
+\- computes the suffix space \`len(alphabet) \*\* length\`
+\- enlarges the suffix length if needed (up to \`MAX_SUFFIX = 8\`)
+\- samples \*\*without replacement\*\* to guarantee uniqueness
+\- keeps a small reserve (\`count // 4 + 32\`) for collision avoidance with the prefix
+
+\---
+
+\## 🔌 Interface Handling
+
+The script never assumes a specific interface name. It resolves one in this order:
+
+1\. \`--interface\` if provided
+2\. The first interface already in \`monitor\` mode
+3\. A newly created \`bfmon0\` on the first available wireless PHY
+4\. A fallback: switch the first wireless interface to monitor mode
+
+The \`IfaceState\` class records:
+\- \`name\` — interface name
+\- \`created\` — whether the script created it
+\- \`orig_type\` — original mode (\`managed\`, etc.)
+
+…so \`restore()\` can undo everything on exit.
+
+\---
+
+\## 🛡️ Safety & Restoration
+
+\| Mechanism | Purpose |
+\|---|---|
+\| \`finally: state.restore()\` | Always restores the interface, even on exceptions |
+\| \`--no-restore\` | Opt-out for advanced users who want to keep the monitor interface |
+\| \`SIGINT\` / \`SIGTERM\` handlers | Sets \`interrupt\` flag so the loop exits cleanly |
+\| \`--dry-run\` | Validates SSID generation without root or injection |
+\| \`--duration\` / \`--repeat\` | Bounded runs for testing |
+
+\> 💡 If the script is killed with \`SIGKILL\`, restoration is skipped — run
+\> \`sudo ip link set \<iface> down && sudo iw dev \<iface> set type managed && sudo ip link set \<iface> up\`
+\> manually.
+
+\---
+
+\## 🧯 Troubleshooting
+
+\| Symptom | Fix |
+\|---|---|
+\| \`scapy missing\` | \`pip install --break-system-packages scapy\` |
+\| \`root is required…\` | Run with \`sudo\` |
+\| \`no wireless interface found\` | Check \`iw dev\`; the adapter may need \`--interface\` |
+\| \`cannot set channel N\` | Regulatory domain may block it; try \`iw reg set\` or another channel |
+\| \`monitor mode activation failed\` | Another process may hold the interface; try \`--kill\` or \`airmon-ng check kill\` |
+\| \`--fast requires tcpreplay\` | \`sudo apt install tcpreplay\` |
+\| Low packet rate | Use \`--fast\`, reduce \`--count\`, or use a single channel |
+\| Interface left in monitor mode | \`sudo ip link set \<iface> down && sudo iw dev \<iface> set type managed && sudo ip link set \<iface> up\` |
+
+\---
+
+\## ⚖️ Legal Notice
+
+This software is distributed \*\*as-is\*\*, without warranty of any kind. Beacon flooding can:
+
+\- disrupt Wi-Fi networks and client devices
+\- violate radio communication regulations (FCC, OFCOM, AGCOM, BNetzA, …)
+\- breach computer-misuse laws in many jurisdictions
+
+\*\*You are solely responsible\*\* for how you use this tool. The author does not condone or support any illegal or unauthorized use. Always obtain \*\*explicit permission\*\* before testing on any network you do not own.
+
+\---
+
+*Built with Python 3, Scapy, and a healthy respect for the 802.11 standard.* rendi questo un markdown, metti foto e arricchisci, aggiungi crediti: VEXTH TECH
