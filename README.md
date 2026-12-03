@@ -275,4 +275,4 @@ This software is distributed \*\*as-is\*\*, without warranty of any kind. Beacon
 
 \---
 
-*Built with Python 3, Scapy, and a healthy respect for the 802.11 standard.* rendi questo un markdown, metti foto e arricchisci, aggiungi crediti: VEXTH TECH
+*Built with Python 3, Scapy, and a healthy respect for the 802.11 standard.* 
